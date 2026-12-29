@@ -9,7 +9,7 @@ pub fn generate_random_bytes(size: usize) -> Vec<u8> {
     let mut hasher= Shake::v256();
 
     let mut os_buf = [0u8; 64];
-    getrandom::fill(&mut os_buf).expect("[ERROR] : ОС не продоставила энтропию");
+    getrandom::fill(&mut os_buf).expect("[ERROR]: OS failed to provide entropy");
 
     let hard_random_number_rdrand = cpu_entropy::gen_rdrand(50).unwrap_or(0);
     if hard_random_number_rdrand != 0 {

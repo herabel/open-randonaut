@@ -31,7 +31,7 @@ pub fn get_master_key(password: &str, entropy: &[u8], profile: SecurityProfile) 
     SecurityProfile::Extreme => (1024 * 1024, 12, 4),*/
 };
     let params = Params::new(m, t, p, Some(32))
-        .expect("Ошибка в параметрах Argon2id");
+        .expect("Invalid Argon2id parameters");
     let argon2 = Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, params);
     let mut output = [0u8; 32];
 

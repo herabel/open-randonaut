@@ -19,8 +19,8 @@ async fn main() {
         .unwrap_or(3500);
     let addr = format!("0.0.0.0:{}", port);
 
-    println!("🌀 Open Randonaut запущен → Слушает на: {}", addr);
-    println!("🌐 Доступна локально: http://localhost:{}", port);
+    println!("🌀 Open Randonaut started → Listening on: {}", addr);
+    println!("🌐 Local URL: http://localhost:{}", port);
 
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
     axum::serve(listener, app).await.unwrap();
