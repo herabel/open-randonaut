@@ -501,6 +501,14 @@
         }
 
         /* ============ Leaflet overrides ============ */
+        .leaflet-container {
+            background: var(--bg-dark);
+        }
+
+        .leaflet-tile-pane {
+            filter: invert(100%) hue-rotate(180deg) saturate(0.45) brightness(82%) contrast(95%);
+        }
+
         .leaflet-control-zoom a {
             background: var(--bg-panel) !important;
             backdrop-filter: blur(12px) !important;
@@ -535,23 +543,42 @@
         .marker-attractor,
         .marker-void,
         .marker-power {
+            box-sizing: border-box;
             border-radius: 50%;
-            border: none;
+            border: 2.5px solid #ffffff;
+        }
+
+        .marker-attractor::after,
+        .marker-void::after,
+        .marker-power::after {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            border-radius: 50%;
+            border: 2px solid currentColor;
+            animation: pulse-ring 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+            pointer-events: none;
         }
 
         .marker-attractor {
+            color: var(--attractor);
             background: var(--attractor);
-            box-shadow: 0 0 12px var(--attractor-glow), 0 0 24px var(--attractor-glow);
+            box-shadow: 0 0 0 2px rgba(10, 14, 23, 0.9), 0 0 14px var(--attractor-glow), 0 0 28px var(--attractor-glow);
         }
 
         .marker-void {
+            color: var(--void-color);
             background: var(--void-color);
-            box-shadow: 0 0 12px var(--void-glow), 0 0 24px var(--void-glow);
+            box-shadow: 0 0 0 2px rgba(10, 14, 23, 0.9), 0 0 14px var(--void-glow), 0 0 28px var(--void-glow);
         }
 
         .marker-power {
+            color: var(--power);
             background: var(--power);
-            box-shadow: 0 0 16px var(--power-glow), 0 0 32px var(--power-glow);
+            box-shadow: 0 0 0 2px rgba(10, 14, 23, 0.9), 0 0 18px var(--power-glow), 0 0 36px var(--power-glow);
         }
 
         /* ============ Close buttons & Mobile controls ============ */
@@ -748,8 +775,32 @@
             color: var(--text-bright);
         }
 
+        .lang-toggle {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-dim);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            cursor: pointer;
+            transition: color 0.2s, border-color 0.2s, background 0.2s;
+            letter-spacing: 0.5px;
+        }
+
+        .lang-toggle:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+            background: var(--accent-dim);
+        }
+
         /* Responsive */
         @media (max-width: 768px) {
+            .panel-header {
+                padding-right: 40px;
+            }
+
             .close-panel-btn {
                 display: flex;
             }
@@ -921,9 +972,8 @@
                 attributionControl: true
             });
 
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
-                subdomains: 'abcd',
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
                 maxZoom: 19
             }).addTo(map);
 
@@ -1027,10 +1077,10 @@
                 if (radiusCircle) map.removeLayer(radiusCircle);
                 radiusCircle = L.circle(selectedCoord, {
                     radius: parseInt(radiusInput.value),
-                    color: 'rgba(79, 195, 247, 0.4)',
-                    fillColor: 'rgba(79, 195, 247, 0.06)',
-                    weight: 1,
-                    dashArray: '6 4'
+                    color: 'rgba(79, 195, 247, 0.85)',
+                    fillColor: 'rgba(79, 195, 247, 0.08)',
+                    weight: 2,
+                    dashArray: '8 6'
                 }).addTo(map);
             }
 
@@ -1199,7 +1249,7 @@
                     };
 
                     // Map marker
-                    const size = anomaly.type === 'power' ? 14 : 10;
+                    const size = anomaly.type === 'power' ? 18 : 14;
                     const icon = L.divIcon({
                         className: `marker-${anomaly.type}`,
                         iconSize: [size, size],
