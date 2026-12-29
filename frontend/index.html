@@ -6,9 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Open Randonaut</title>
     <meta name="description" content="Open Randonaut — explore spatial anomalies via quantum entropy">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link
-        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <style>
         * {
@@ -19,31 +21,38 @@
 
         :root {
             --bg-dark: #0a0e17;
-            --bg-panel: rgba(12, 18, 30, 0.88);
-            --border: rgba(100, 180, 255, 0.12);
-            --border-glow: rgba(100, 180, 255, 0.3);
+            --bg-panel: rgba(12, 18, 30, 0.90);
+            --bg-surface: rgba(255, 255, 255, 0.04);
+            --border: rgba(100, 180, 255, 0.14);
+            --border-glow: rgba(100, 180, 255, 0.34);
             --text: #c8d6e5;
-            --text-dim: #5a6a7e;
-            --text-bright: #e8f0ff;
+            --text-dim: #8a9bb0;
+            --text-bright: #eef4ff;
             --accent: #4fc3f7;
-            --accent-dim: rgba(79, 195, 247, 0.15);
+            --accent-dim: rgba(79, 195, 247, 0.16);
             --attractor: #ff5252;
-            --attractor-glow: rgba(255, 82, 82, 0.4);
+            --attractor-glow: rgba(255, 82, 82, 0.45);
             --void-color: #448aff;
-            --void-glow: rgba(68, 138, 255, 0.4);
+            --void-glow: rgba(68, 138, 255, 0.45);
             --power: #ffd740;
             --power-glow: rgba(255, 215, 64, 0.5);
             --success: #69f0ae;
+            --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
-            --font-ui: 'Inter', sans-serif;
+            --text-lg: 1rem;
+            --text-base: 0.875rem;
+            --text-sm: 0.8125rem;
+            --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         body {
             font-family: var(--font-ui);
+            font-size: var(--text-base);
+            font-variant-numeric: tabular-nums;
             background: var(--bg-dark);
             color: var(--text);
             overflow: hidden;
-            height: 100vh;
+            height: 100dvh;
             width: 100vw;
         }
 
@@ -51,6 +60,59 @@
             width: 100%;
             height: 100%;
             z-index: 1;
+        }
+
+        /* ============ Immersive Toggle Button ============ */
+        .immersive-toggle {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 1002;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 10px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            color: var(--text-bright);
+            font-family: var(--font-ui);
+            font-size: var(--text-sm);
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+            transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 180ms var(--ease-out);
+        }
+
+        .immersive-toggle:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .immersive-toggle:active {
+            transform: scale(0.97);
+        }
+
+        .immersive-toggle svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        body.immersive-mode .panel,
+        body.immersive-mode .results-panel,
+        body.immersive-mode .mobile-controls {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+        }
+
+        body.immersive-mode .immersive-toggle {
+            border-color: var(--accent);
+            color: var(--accent);
         }
 
         /* ============ Control Panel ============ */
@@ -64,27 +126,29 @@
             -webkit-backdrop-filter: blur(24px);
             border: 1px solid var(--border);
             border-radius: 16px;
-            padding: 24px;
-            width: 340px;
-            max-height: calc(100vh - 32px);
+            padding: 20px;
+            width: 336px;
+            max-height: calc(100dvh - 32px);
             overflow-y: auto;
-            transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+            transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out), border-color 200ms var(--ease-out);
         }
 
         .panel:hover {
             border-color: var(--border-glow);
-            box-shadow: 0 0 40px rgba(79, 195, 247, 0.06);
         }
 
-        .panel::-webkit-scrollbar {
+        .panel::-webkit-scrollbar,
+        .results-panel::-webkit-scrollbar {
             width: 4px;
         }
 
-        .panel::-webkit-scrollbar-track {
+        .panel::-webkit-scrollbar-track,
+        .results-panel::-webkit-scrollbar-track {
             background: transparent;
         }
 
-        .panel::-webkit-scrollbar-thumb {
+        .panel::-webkit-scrollbar-thumb,
+        .results-panel::-webkit-scrollbar-thumb {
             background: var(--border);
             border-radius: 2px;
         }
@@ -93,78 +157,114 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            margin-bottom: 20px;
-            padding-bottom: 16px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
             border-bottom: 1px solid var(--border);
         }
 
         .panel-header .logo {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
             background: linear-gradient(135deg, var(--accent), #7c4dff);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
+            font-size: 17px;
+            color: #ffffff;
+            flex-shrink: 0;
         }
 
         .panel-header h1 {
-            font-family: var(--font-mono);
-            font-size: 16px;
+            font-size: var(--text-lg);
             font-weight: 600;
             color: var(--text-bright);
-            letter-spacing: -0.5px;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
         }
 
-        .panel-header .version {
-            font-size: 10px;
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .icon-link {
+            text-decoration: none;
             color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            transition: color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+        }
+
+        .icon-link:hover {
+            color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        .lang-toggle {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
             font-family: var(--font-mono);
+            font-size: var(--text-sm);
+            font-weight: 500;
+            padding: 4px 8px;
+            cursor: pointer;
+            transition: color 180ms var(--ease-out), border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+        }
+
+        .lang-toggle:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+            background: var(--accent-dim);
         }
 
         /* ============ Form Elements ============ */
         .field {
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
 
-        .field label {
+        .field label,
+        .slider-field label {
             display: block;
-            font-size: 11px;
+            font-size: var(--text-sm);
             font-weight: 500;
             color: var(--text-dim);
-            text-transform: uppercase;
-            letter-spacing: 1px;
             margin-bottom: 6px;
-            font-family: var(--font-mono);
         }
 
-        .field input[type="text"],
-        .field input[type="number"] {
+        .field input[type="text"] {
             width: 100%;
-            background: rgba(255, 255, 255, 0.04);
+            background: var(--bg-surface);
             border: 1px solid var(--border);
             border-radius: 8px;
-            padding: 10px 12px;
+            padding: 9px 12px;
             color: var(--text-bright);
             font-family: var(--font-mono);
-            font-size: 13px;
+            font-size: var(--text-sm);
             outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s;
+            transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
         }
 
-        .field input:focus {
+        .field input[type="text"]:focus {
             border-color: var(--accent);
             box-shadow: 0 0 0 3px var(--accent-dim);
         }
 
         .field input::placeholder {
             color: var(--text-dim);
-            opacity: 0.6;
+            opacity: 0.7;
         }
 
         .slider-field {
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
 
         .slider-field .slider-header {
@@ -174,20 +274,45 @@
             margin-bottom: 8px;
         }
 
-        .slider-field label {
-            font-size: 11px;
-            font-weight: 500;
-            color: var(--text-dim);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-family: var(--font-mono);
+        .slider-field .slider-header label {
+            margin-bottom: 0;
         }
 
-        .slider-field .slider-value {
-            font-family: var(--font-mono);
-            font-size: 13px;
+        .slider-value-wrap {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .slider-unit {
+            font-size: var(--text-sm);
             color: var(--accent);
+            font-family: var(--font-mono);
             font-weight: 600;
+        }
+
+        .slider-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px dashed var(--accent);
+            color: var(--accent);
+            font-family: var(--font-mono);
+            font-size: var(--text-sm);
+            font-weight: 600;
+            width: 72px;
+            text-align: right;
+            padding: 0 2px;
+            outline: none;
+        }
+
+        .slider-input::-webkit-outer-spin-button,
+        .slider-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .slider-input[type=number] {
+            -moz-appearance: textfield;
         }
 
         input[type="range"] {
@@ -196,7 +321,7 @@
             width: 100%;
             height: 4px;
             border-radius: 2px;
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.1);
             outline: none;
         }
 
@@ -209,30 +334,100 @@
             background: var(--accent);
             cursor: pointer;
             box-shadow: 0 0 10px rgba(79, 195, 247, 0.4);
-            transition: transform 0.15s;
+            transition: transform 150ms var(--ease-out);
         }
 
         input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
+            transform: scale(1.15);
         }
 
-        /* ============ Button ============ */
+        /* ============ Checkbox ============ */
+        .checkbox-field {
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+        }
+
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            font-size: var(--text-sm);
+            user-select: none;
+            color: var(--text);
+            gap: 10px;
+        }
+
+        .checkbox-container input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+
+        .checkmark {
+            height: 18px;
+            width: 18px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .checkbox-container:hover input ~ .checkmark {
+            border-color: var(--accent);
+        }
+
+        .checkbox-container input:checked ~ .checkmark {
+            background-color: var(--accent-dim);
+            border-color: var(--accent);
+        }
+
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+
+        .checkbox-container input:checked ~ .checkmark:after {
+            display: block;
+        }
+
+        .checkbox-container .checkmark:after {
+            left: 6px;
+            top: 2px;
+            width: 4px;
+            height: 9px;
+            border: solid var(--accent);
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .checkbox-label {
+            font-size: var(--text-sm);
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        /* ============ Primary Button ============ */
         .btn-generate {
             width: 100%;
-            padding: 12px;
+            padding: 11px 14px;
             border: none;
             border-radius: 10px;
-            font-family: var(--font-mono);
-            font-size: 13px;
+            font-family: var(--font-ui);
+            font-size: var(--text-base);
             font-weight: 600;
-            letter-spacing: 0.5px;
             cursor: pointer;
-            transition: all 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
             position: relative;
             overflow: hidden;
             background: linear-gradient(135deg, var(--accent), #7c4dff);
-            color: #fff;
-            text-transform: uppercase;
+            color: #ffffff;
+            transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), opacity 180ms var(--ease-out);
         }
 
         .btn-generate:hover {
@@ -245,7 +440,7 @@
         }
 
         .btn-generate:disabled {
-            opacity: 0.5;
+            opacity: 0.48;
             cursor: not-allowed;
             transform: none;
             box-shadow: none;
@@ -262,8 +457,8 @@
             left: -100%;
             width: 200%;
             height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-            animation: shimmer 1.5s infinite;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+            animation: shimmer 1.4s infinite;
         }
 
         @keyframes shimmer {
@@ -272,20 +467,20 @@
             }
         }
 
-        /* ============ Status ============ */
+        /* ============ Status & Entropy Summary ============ */
         .status-line {
             display: flex;
             align-items: center;
             gap: 8px;
             margin-top: 12px;
-            font-size: 11px;
-            font-family: var(--font-mono);
+            font-size: var(--text-sm);
             color: var(--text-dim);
+            line-height: 1.4;
         }
 
         .status-dot {
-            width: 6px;
-            height: 6px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
             background: var(--text-dim);
             flex-shrink: 0;
@@ -293,71 +488,26 @@
 
         .status-dot.ready {
             background: var(--success);
-            box-shadow: 0 0 8px rgba(105, 240, 174, 0.5);
-            animation: pulse-dot 2s infinite;
         }
 
         .status-dot.working {
             background: var(--power);
             box-shadow: 0 0 8px var(--power-glow);
-            animation: pulse-dot 0.8s infinite;
         }
 
-        @keyframes pulse-dot {
-
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.4;
-            }
-        }
-
-        /* ============ Entropy Sources ============ */
-        .entropy-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-            margin-top: 12px;
-        }
-
-        .entropy-tag {
-            font-size: 9px;
+        .entropy-summary {
+            margin-top: 8px;
+            font-size: var(--text-sm);
             font-family: var(--font-mono);
-            padding: 3px 8px;
-            border-radius: 4px;
-            background: rgba(79, 195, 247, 0.1);
-            color: var(--accent);
-            border: 1px solid rgba(79, 195, 247, 0.15);
-        }
-
-        /* ============ Hint ============ */
-        .hint {
-            text-align: center;
-            margin-top: 16px;
-            padding-top: 16px;
-            border-top: 1px solid var(--border);
-            font-size: 11px;
             color: var(--text-dim);
-            line-height: 1.5;
-        }
-
-        .hint .key {
-            display: inline-block;
-            padding: 1px 6px;
-            border-radius: 4px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border);
-            font-family: var(--font-mono);
-            font-size: 10px;
+            line-height: 1.4;
+            display: none;
         }
 
         /* ============ Results Panel ============ */
         .results-panel {
             position: fixed;
-            top: 16px;
+            top: 64px;
             right: 16px;
             z-index: 1000;
             background: var(--bg-panel);
@@ -366,136 +516,105 @@
             border: 1px solid var(--border);
             border-radius: 16px;
             padding: 20px;
-            width: 320px;
-            max-height: calc(100vh - 32px);
+            width: 316px;
+            max-height: calc(100dvh - 80px);
             overflow-y: auto;
             display: none;
-            animation: slideIn 0.3s ease;
-        }
-
-        .results-panel::-webkit-scrollbar {
-            width: 4px;
-        }
-
-        .results-panel::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .results-panel::-webkit-scrollbar-thumb {
-            background: var(--border);
-            border-radius: 2px;
-        }
-
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateX(20px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
+            transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out);
         }
 
         .results-panel h2 {
-            font-family: var(--font-mono);
-            font-size: 13px;
+            font-size: var(--text-lg);
             font-weight: 600;
             color: var(--text-bright);
             margin-bottom: 14px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: space-between;
+            padding-right: 28px;
         }
 
         .results-panel h2 .count {
-            background: var(--accent-dim);
+            font-family: var(--font-mono);
+            font-size: var(--text-sm);
             color: var(--accent);
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 11px;
         }
 
-        .anomaly-card {
-            padding: 12px;
-            border-radius: 10px;
-            margin-bottom: 8px;
-            border: 1px solid var(--border);
+        .anomaly-item {
+            padding: 12px 0 12px 12px;
+            border-bottom: 1px solid var(--border);
+            border-left: 3px solid transparent;
             cursor: pointer;
-            transition: all 0.2s;
-            background: rgba(255, 255, 255, 0.02);
+            transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
         }
 
-        .anomaly-card:hover {
-            background: rgba(255, 255, 255, 0.05);
+        .anomaly-item:last-child {
+            border-bottom: none;
+        }
+
+        .anomaly-item:hover {
+            background: rgba(255, 255, 255, 0.03);
             transform: translateX(2px);
         }
 
-        .anomaly-card.attractor {
-            border-left: 3px solid var(--attractor);
+        .anomaly-item.attractor {
+            border-left-color: var(--attractor);
         }
 
-        .anomaly-card.void {
-            border-left: 3px solid var(--void-color);
+        .anomaly-item.void {
+            border-left-color: var(--void-color);
         }
 
-        .anomaly-card.power {
-            border-left: 3px solid var(--power);
+        .anomaly-item.power {
+            border-left-color: var(--power);
         }
 
         .anomaly-type {
-            font-family: var(--font-mono);
-            font-size: 11px;
+            font-size: var(--text-sm);
             font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
 
-        .anomaly-card.attractor .anomaly-type {
+        .anomaly-item.attractor .anomaly-type {
             color: var(--attractor);
         }
 
-        .anomaly-card.void .anomaly-type {
+        .anomaly-item.void .anomaly-type {
             color: var(--void-color);
         }
 
-        .anomaly-card.power .anomaly-type {
+        .anomaly-item.power .anomaly-type {
             color: var(--power);
         }
 
         .anomaly-meta {
-            font-size: 11px;
+            font-size: var(--text-sm);
             font-family: var(--font-mono);
             color: var(--text-dim);
-            line-height: 1.6;
+            line-height: 1.55;
         }
 
         .anomaly-meta strong {
-            color: var(--text);
+            color: var(--text-bright);
         }
 
         .anomaly-link {
             display: inline-block;
             margin-top: 6px;
-            font-size: 10px;
+            font-size: var(--text-sm);
             color: var(--accent);
             text-decoration: none;
-            font-family: var(--font-mono);
-            opacity: 0.7;
-            transition: opacity 0.2s;
+            font-weight: 500;
+            transition: opacity 160ms var(--ease-out);
         }
 
         .anomaly-link:hover {
-            opacity: 1;
+            opacity: 0.8;
+            text-decoration: underline;
         }
 
         /* ============ Crosshair ============ */
-        .crosshair-cursor .leaflet-grab {
-            cursor: crosshair !important;
-        }
-
+        .crosshair-cursor .leaflet-grab,
         .crosshair-cursor .leaflet-interactive {
             cursor: crosshair !important;
         }
@@ -519,7 +638,7 @@
         .leaflet-control-attribution {
             background: var(--bg-panel) !important;
             color: var(--text-dim) !important;
-            font-size: 9px !important;
+            font-size: 11px !important;
             backdrop-filter: blur(12px);
         }
 
@@ -527,7 +646,7 @@
             color: var(--accent) !important;
         }
 
-        /* ============ Pulse animation for markers ============ */
+        /* ============ Markers & Pulse ============ */
         @keyframes pulse-ring {
             0% {
                 transform: scale(1);
@@ -535,7 +654,7 @@
             }
 
             100% {
-                transform: scale(2.5);
+                transform: scale(2.4);
                 opacity: 0;
             }
         }
@@ -559,7 +678,7 @@
             bottom: -3px;
             border-radius: 50%;
             border: 2px solid currentColor;
-            animation: pulse-ring 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+            animation: pulse-ring 2s var(--ease-out) infinite;
             pointer-events: none;
         }
 
@@ -584,46 +703,47 @@
         /* ============ Close buttons & Mobile controls ============ */
         .close-panel-btn {
             position: absolute;
-            top: 16px;
-            right: 16px;
-            width: 32px;
-            height: 32px;
+            top: 14px;
+            right: 14px;
+            width: 30px;
+            height: 30px;
             border-radius: 50%;
             background: rgba(255, 255, 255, 0.08);
             border: 1px solid var(--border);
             color: var(--text-bright);
-            font-size: 20px;
+            font-size: 18px;
             cursor: pointer;
-            display: none; /* Hidden on desktop */
+            display: none;
             align-items: center;
             justify-content: center;
             z-index: 1001;
-            transition: background 0.2s, transform 0.2s;
+            transition: background-color 180ms var(--ease-out), transform 180ms var(--ease-out);
         }
 
         .close-panel-btn:hover {
-            background: rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.16);
         }
 
         .close-panel-btn:active {
-            transform: scale(0.9);
+            transform: scale(0.92);
         }
 
         .mobile-controls {
-            display: none; /* Hidden on desktop */
+            display: none;
             position: fixed;
-            bottom: 24px;
+            bottom: 20px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 999;
-            background: rgba(12, 18, 30, 0.9);
+            background: var(--bg-panel);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border: 1px solid var(--border);
-            border-radius: 30px;
-            padding: 6px;
+            border-radius: 999px;
+            padding: 5px;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-            gap: 6px;
+            gap: 4px;
+            transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out);
         }
 
         .mobile-btn {
@@ -631,174 +751,33 @@
             border: none;
             color: var(--text-dim);
             font-family: var(--font-ui);
-            font-size: 13px;
+            font-size: var(--text-sm);
             font-weight: 500;
-            padding: 10px 20px;
-            border-radius: 24px;
+            padding: 8px 16px;
+            border-radius: 999px;
             cursor: pointer;
             display: flex;
             align-items: center;
-            gap: 8px;
-            transition: all 0.2s ease;
+            gap: 6px;
+            transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
         }
 
         .mobile-btn.active {
             background: var(--accent-dim);
             color: var(--accent);
             font-weight: 600;
-            box-shadow: inset 0 0 0 1px rgba(79, 195, 247, 0.2);
         }
 
-        .mobile-btn-icon {
-            font-size: 15px;
-        }
-
-        .mobile-badge {
-            background: var(--accent);
-            color: var(--bg-dark);
-            font-size: 10px;
-            font-weight: 700;
-            padding: 2px 6px;
-            border-radius: 10px;
-            margin-left: 2px;
+        .mobile-count {
             font-family: var(--font-mono);
-        }
-
-        .slider-input {
-            background: transparent;
-            border: none;
-            border-bottom: 1px dashed var(--accent);
+            font-size: var(--text-sm);
             color: var(--accent);
-            font-family: var(--font-mono);
-            font-size: 13px;
-            font-weight: 600;
-            width: 70px;
-            text-align: right;
-            padding: 0 2px;
-            outline: none;
         }
 
-        .slider-input::-webkit-outer-spin-button,
-        .slider-input::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-
-        .slider-input[type=number] {
-            -moz-appearance: textfield;
-        }
-
-        /* ============ Checkbox / Toggle ============ */
-        .checkbox-field {
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-        }
-
-        .checkbox-container {
-            display: flex;
-            align-items: center;
-            position: relative;
-            cursor: pointer;
-            font-size: 13px;
-            user-select: none;
-            color: var(--text);
-            font-family: var(--font-ui);
-            gap: 10px;
-        }
-
-        .checkbox-container input {
-            position: absolute;
-            opacity: 0;
-            cursor: pointer;
-            height: 0;
-            width: 0;
-        }
-
-        .checkmark {
-            height: 18px;
-            width: 18px;
-            background-color: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            transition: all 0.2s ease;
-            position: relative;
-            flex-shrink: 0;
-        }
-
-        .checkbox-container:hover input ~ .checkmark {
-            border-color: var(--accent);
-            background-color: rgba(79, 195, 247, 0.05);
-        }
-
-        .checkbox-container input:checked ~ .checkmark {
-            background-color: var(--accent-dim);
-            border-color: var(--accent);
-            box-shadow: 0 0 8px var(--accent-dim);
-        }
-
-        .checkmark:after {
-            content: "";
-            position: absolute;
-            display: none;
-        }
-
-        .checkbox-container input:checked ~ .checkmark:after {
-            display: block;
-        }
-
-        .checkbox-container .checkmark:after {
-            left: 6px;
-            top: 2px;
-            width: 4px;
-            height: 9px;
-            border: solid var(--accent);
-            border-width: 0 2px 2px 0;
-            transform: rotate(45deg);
-        }
-
-        .checkbox-label {
-            font-family: var(--font-mono);
-            font-size: 11px;
-            font-weight: 500;
-            color: var(--text-dim);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: color 0.2s;
-        }
-
-        .checkbox-container:hover .checkbox-label {
-            color: var(--text-bright);
-        }
-
-        .checkbox-container input:checked ~ .checkbox-label {
-            color: var(--text-bright);
-        }
-
-        .lang-toggle {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            color: var(--text-dim);
-            font-family: var(--font-mono);
-            font-size: 11px;
-            font-weight: 600;
-            padding: 4px 8px;
-            cursor: pointer;
-            transition: color 0.2s, border-color 0.2s, background 0.2s;
-            letter-spacing: 0.5px;
-        }
-
-        .lang-toggle:hover {
-            color: var(--accent);
-            border-color: var(--accent);
-            background: var(--accent-dim);
-        }
-
-        /* Responsive */
+        /* ============ Portrait Mobile (<= 768px) ============ */
         @media (max-width: 768px) {
             .panel-header {
-                padding-right: 40px;
+                padding-right: 36px;
             }
 
             .close-panel-btn {
@@ -809,46 +788,24 @@
                 display: flex;
             }
 
-            .panel {
-                position: fixed;
-                top: auto;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                width: 100% !important;
-                max-height: 75vh;
-                border-radius: 24px 24px 0 0;
-                border: 1px solid var(--border);
-                border-bottom: none;
-                margin: 0;
-                transform: translateY(100%);
-                transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-                box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.4);
-                padding: 24px 24px 40px 24px;
-            }
-
-            .panel.open {
-                transform: translateY(0);
-            }
-
+            .panel,
             .results-panel {
-                position: fixed;
                 top: auto;
                 left: 0;
                 right: 0;
                 bottom: 0;
-                width: 100% !important;
-                max-height: 75vh;
-                border-radius: 24px 24px 0 0;
+                width: 100%;
+                max-height: 74dvh;
+                border-radius: 20px 20px 0 0;
                 border: 1px solid var(--border);
                 border-bottom: none;
                 margin: 0;
                 transform: translateY(100%);
-                transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-                box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.4);
-                padding: 24px 24px 40px 24px;
+                box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.45);
+                padding: 20px 20px 28px 20px;
             }
 
+            .panel.open,
             .results-panel.open {
                 transform: translateY(0);
             }
@@ -858,8 +815,73 @@
             }
 
             .leaflet-control-attribution {
-                margin-bottom: 76px !important;
+                margin-bottom: 72px !important;
                 border-radius: 4px !important;
+            }
+        }
+
+        /* ============ Landscape Mobile / Short Viewports (<= 540px height) ============ */
+        @media (max-height: 540px) {
+            .panel-header {
+                padding-right: 36px;
+                margin-bottom: 12px;
+                padding-bottom: 10px;
+            }
+
+            .close-panel-btn {
+                display: flex;
+            }
+
+            .mobile-controls {
+                display: flex;
+                bottom: 12px;
+                left: auto;
+                right: 12px;
+                transform: none;
+            }
+
+            .panel,
+            .results-panel {
+                top: 12px;
+                left: 12px;
+                right: auto;
+                bottom: 12px;
+                width: min(320px, 44vw);
+                max-height: calc(100dvh - 24px);
+                border-radius: 16px;
+                border: 1px solid var(--border);
+                padding: 16px;
+                transform: translateX(calc(-100% - 24px));
+                box-shadow: 8px 0 32px rgba(0, 0, 0, 0.45);
+            }
+
+            .panel.open,
+            .results-panel.open {
+                transform: translateX(0);
+            }
+
+            .leaflet-control-zoom {
+                display: none !important;
+            }
+
+            .leaflet-control-attribution {
+                margin-bottom: 0 !important;
+            }
+
+            body.immersive-mode .panel,
+            body.immersive-mode .results-panel {
+                transform: translateX(calc(-100% - 24px));
+            }
+        }
+
+        /* ============ Reduced Motion ============ */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
             }
         }
     </style>
@@ -868,34 +890,47 @@
 <body>
     <div id="map"></div>
 
+    <!-- Immersive Mode Toggle (Hide / Show UI) -->
+    <button type="button" class="immersive-toggle" id="immersiveToggleBtn" aria-pressed="false" title="Hide UI">
+        <svg id="eyeOpenIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <svg id="eyeClosedIcon" style="display: none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
+        <span id="immersiveBtnText">Hide UI</span>
+    </button>
+
     <!-- Control Panel -->
     <div class="panel open" id="controlPanel">
-        <button class="close-panel-btn" id="closeSettingsBtn">&times;</button>
+        <button class="close-panel-btn" id="closeSettingsBtn" aria-label="Close">&times;</button>
         <div class="panel-header">
             <div class="logo">⬡</div>
-            <div style="flex-grow: 1;">
-                <h1>Open Randonaut</h1>
-                <div class="version">v0.1.0 // quantum entropy</div>
+            <h1>Open Randonaut</h1>
+            <div class="header-actions">
+                <a href="https://github.com/herabel/open-randonaut" id="githubLink" class="icon-link" target="_blank" title="GitHub Repository">
+                    <svg height="18" width="18" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+                    </svg>
+                </a>
+                <button type="button" class="lang-toggle" id="langToggleBtn" title="Switch to Russian">RU</button>
             </div>
-            <a href="https://github.com/herabel" id="githubLink" target="_blank" style="text-decoration: none; color: var(--text-dim); display: flex; align-items: center; justify-content: center; transition: color 0.2s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-dim)'" title="GitHub Profile">
-                <svg height="20" width="20" viewBox="0 0 16 16" fill="currentColor" style="display: block;">
-                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
-                </svg>
-            </a>
-            <button type="button" class="lang-toggle" id="langToggleBtn" title="Switch language">RU</button>
         </div>
 
         <div class="field">
-            <label id="labelCoord">Center Coordinates</label>
+            <label id="labelCoord" for="coordInput">Center coordinates</label>
             <input type="text" id="coordInput" placeholder="Click on the map..." readonly>
         </div>
 
         <div class="slider-field">
             <div class="slider-header">
-                <label id="labelRadius">Radius</label>
-                <div style="display:flex; align-items:center; gap:2px;">
+                <label id="labelRadius" for="radiusInput">Radius</label>
+                <div class="slider-value-wrap">
                     <input type="number" id="radiusInput" class="slider-input" min="500" max="500000" value="3000">
-                    <span id="radiusUnit" style="font-size:12px; color:var(--accent); font-family:var(--font-mono); font-weight:600; padding-left:2px;">m</span>
+                    <span id="radiusUnit" class="slider-unit">m</span>
                 </div>
             </div>
             <input type="range" id="radiusSlider" min="500" max="500000" value="3000" step="100">
@@ -903,14 +938,14 @@
 
         <div class="slider-field">
             <div class="slider-header">
-                <label id="labelPoints">Points</label>
+                <label id="labelPoints" for="pointsInput">Points</label>
                 <input type="number" id="pointsInput" class="slider-input" min="128" max="65536" value="1024">
             </div>
             <input type="range" id="pointsSlider" min="128" max="65536" value="1024" step="128">
         </div>
 
         <div class="field">
-            <label><span id="labelIntent">Intent</span> <span id="labelIntentOptional" style="opacity:0.4">(optional)</span></label>
+            <label for="intentInput"><span id="labelIntent">Intent</span> <span id="labelIntentOptional" style="opacity:0.6">(optional)</span></label>
             <input type="text" id="intentInput" placeholder="Enter your intent...">
         </div>
 
@@ -929,30 +964,27 @@
             <span id="statusText">Click on the map to set center</span>
         </div>
 
-        <div class="entropy-tags" id="entropyTags"></div>
-
-        <div class="hint" id="hintText">
-            <span class="key">Click</span> on the map to set center
-        </div>
+        <div class="entropy-summary" id="entropySummary"></div>
     </div>
 
     <!-- Results Panel -->
     <div class="results-panel" id="resultsPanel">
-        <button class="close-panel-btn" id="closeResultsBtn">&times;</button>
-        <h2><span id="anomaliesTitle">Anomalies</span> <span class="count" id="anomalyCount">0</span></h2>
+        <button class="close-panel-btn" id="closeResultsBtn" aria-label="Close">&times;</button>
+        <h2>
+            <span id="anomaliesTitle">Anomalies</span>
+            <span class="count" id="anomalyCount">0</span>
+        </h2>
         <div id="anomalyList"></div>
     </div>
 
-    <!-- Mobile Navigation Bar -->
+    <!-- Mobile / Landscape Navigation Bar -->
     <div class="mobile-controls" id="mobileControls">
-        <button class="mobile-btn active" id="mobileToggleSettings">
-            <span class="mobile-btn-icon">⚙️</span>
+        <button type="button" class="mobile-btn active" id="mobileToggleSettings">
             <span id="mobileSettingsText">Settings</span>
         </button>
-        <button class="mobile-btn" id="mobileToggleResults" style="display: none;">
-            <span class="mobile-btn-icon">📊</span>
+        <button type="button" class="mobile-btn" id="mobileToggleResults" style="display: none;">
             <span id="mobileResultsText">Anomalies</span>
-            <span class="mobile-badge" id="mobileAnomalyBadge">0</span>
+            <span class="mobile-count" id="mobileAnomalyBadge">0</span>
         </button>
     </div>
 
@@ -961,18 +993,18 @@
         (function () {
             'use strict';
 
-            // ============ API Configuration ============
-            // Запросы к API делаем относительными к текущему хосту
             const API_BASE_URL = '';
 
             // ============ i18n ============
             const I18N = {
                 en: {
-                    metaDescription: 'Open Randonaut — explore spatial anomalies via quantum entropy',
-                    githubTitle: 'GitHub Profile',
+                    metaDescription: 'Open Randonaut: explore spatial anomalies via quantum entropy',
+                    githubTitle: 'GitHub Repository',
                     langBtn: 'RU',
                     langToggleTitle: 'Switch to Russian',
-                    labelCoord: 'Center Coordinates',
+                    hideUi: 'Hide UI',
+                    showUi: 'Show UI',
+                    labelCoord: 'Center coordinates',
                     coordPlaceholder: 'Click on the map...',
                     labelRadius: 'Radius',
                     radiusUnit: 'm',
@@ -984,14 +1016,14 @@
                     generateBtn: 'Generate',
                     generatingBtn: 'Generating...',
                     statusReady: 'Click on the map to set center',
-                    statusCenterSet: 'Center set — ready to generate',
-                    statusWorking: 'Gathering entropy & analyzing anomalies...',
+                    statusCenterSet: 'Center set. Ready to generate',
+                    statusWorking: 'Gathering entropy and analyzing anomalies...',
                     statusFilteringWater: 'Filtering out water bodies...',
                     statusError: (msg) => `Error: ${msg}`,
                     statusFound: (count, total, excluded) =>
                         `Found ${count} anomalies out of ${total} points` +
-                        (excluded > 0 ? ` (excluded on water: ${excluded})` : ''),
-                    hintHtml: '<span class="key">Click</span> on the map to set center',
+                        (excluded > 0 ? ` (${excluded} excluded on water)` : ''),
+                    entropyLabel: (sources) => `Entropy: ${sources.join(' · ')}`,
                     anomaliesTitle: 'Anomalies',
                     mobileSettings: 'Settings',
                     mobileResults: 'Anomalies',
@@ -1009,10 +1041,12 @@
                     openGoogleMaps: 'Open in Google Maps ↗',
                 },
                 ru: {
-                    metaDescription: 'Open Randonaut — исследуй аномалии пространства через квантовую энтропию',
-                    githubTitle: 'GitHub Профиль',
+                    metaDescription: 'Open Randonaut: исследование пространственных аномалий через квантовую энтропию',
+                    githubTitle: 'Репозиторий на GitHub',
                     langBtn: 'EN',
                     langToggleTitle: 'Переключить на английский',
+                    hideUi: 'Скрыть UI',
+                    showUi: 'Показать UI',
                     labelCoord: 'Координаты центра',
                     coordPlaceholder: 'Кликните на карту...',
                     labelRadius: 'Радиус',
@@ -1025,14 +1059,14 @@
                     generateBtn: 'Генерировать',
                     generatingBtn: 'Генерация...',
                     statusReady: 'Кликните на карту для выбора центра',
-                    statusCenterSet: 'Центр установлен — готово к генерации',
+                    statusCenterSet: 'Центр установлен. Готово к генерации',
                     statusWorking: 'Сбор энтропии и анализ аномалий...',
                     statusFilteringWater: 'Фильтрация водных преград...',
                     statusError: (msg) => `Ошибка: ${msg}`,
                     statusFound: (count, total, excluded) =>
                         `Найдено аномалий: ${count} из ${total} точек` +
                         (excluded > 0 ? ` (исключено на воде: ${excluded})` : ''),
-                    hintHtml: '<span class="key">Click</span> на карту — установить центр',
+                    entropyLabel: (sources) => `Энтропия: ${sources.join(' · ')}`,
                     anomaliesTitle: 'Аномалии',
                     mobileSettings: 'Параметры',
                     mobileResults: 'Аномалии',
@@ -1054,6 +1088,7 @@
             let currentLang = localStorage.getItem('open_randonaut_lang') === 'ru' ? 'ru' : 'en';
             let statusState = { kind: 'ready' };
             let isGenerating = false;
+            let isImmersive = false;
             let lastResultState = null;
 
             // ============ Map Init ============
@@ -1071,7 +1106,7 @@
 
             document.getElementById('map').classList.add('crosshair-cursor');
 
-            // ============ State ============
+            // ============ State & Elements ============
             let selectedCoord = null;
             let centerMarker = null;
             let radiusCircle = null;
@@ -1091,11 +1126,35 @@
             const resultsPanel = document.getElementById('resultsPanel');
             const anomalyCount = document.getElementById('anomalyCount');
             const anomalyList = document.getElementById('anomalyList');
-            const entropyTags = document.getElementById('entropyTags');
+            const entropySummary = document.getElementById('entropySummary');
             const langToggleBtn = document.getElementById('langToggleBtn');
+            const immersiveToggleBtn = document.getElementById('immersiveToggleBtn');
+            const immersiveBtnText = document.getElementById('immersiveBtnText');
+            const eyeOpenIcon = document.getElementById('eyeOpenIcon');
+            const eyeClosedIcon = document.getElementById('eyeClosedIcon');
 
             const mobileToggleSettings = document.getElementById('mobileToggleSettings');
             const mobileToggleResults = document.getElementById('mobileToggleResults');
+
+            function isCompactLayout() {
+                return window.innerWidth <= 768 || window.innerHeight <= 540;
+            }
+
+            function updateImmersiveButton() {
+                const t = I18N[currentLang];
+                const label = isImmersive ? t.showUi : t.hideUi;
+                immersiveBtnText.textContent = label;
+                immersiveToggleBtn.title = label;
+                immersiveToggleBtn.setAttribute('aria-pressed', String(isImmersive));
+                eyeOpenIcon.style.display = isImmersive ? 'none' : 'block';
+                eyeClosedIcon.style.display = isImmersive ? 'block' : 'none';
+            }
+
+            immersiveToggleBtn.addEventListener('click', () => {
+                isImmersive = !isImmersive;
+                document.body.classList.toggle('immersive-mode', isImmersive);
+                updateImmersiveButton();
+            });
 
             function updateStatusText() {
                 const t = I18N[currentLang];
@@ -1149,11 +1208,11 @@
                 document.getElementById('labelExcludeWater').textContent = t.labelExcludeWater;
 
                 generateBtn.textContent = isGenerating ? t.generatingBtn : t.generateBtn;
-                document.getElementById('hintText').innerHTML = t.hintHtml;
                 document.getElementById('anomaliesTitle').textContent = t.anomaliesTitle;
                 document.getElementById('mobileSettingsText').textContent = t.mobileSettings;
                 document.getElementById('mobileResultsText').textContent = t.mobileResults;
 
+                updateImmersiveButton();
                 updateStatusText();
 
                 if (lastResultState) {
@@ -1171,13 +1230,13 @@
                 updateRadiusCircle();
             });
             radiusInput.addEventListener('input', () => {
-                let val = parseInt(radiusInput.value);
+                let val = parseInt(radiusInput.value, 10);
                 if (isNaN(val)) return;
                 radiusSlider.value = val;
                 updateRadiusCircle();
             });
             radiusInput.addEventListener('change', () => {
-                let val = parseInt(radiusInput.value);
+                let val = parseInt(radiusInput.value, 10);
                 if (isNaN(val)) val = 3000;
                 val = Math.max(500, Math.min(500000, val));
                 radiusInput.value = val;
@@ -1189,12 +1248,12 @@
                 pointsInput.value = pointsSlider.value;
             });
             pointsInput.addEventListener('input', () => {
-                let val = parseInt(pointsInput.value);
+                let val = parseInt(pointsInput.value, 10);
                 if (isNaN(val)) return;
                 pointsSlider.value = val;
             });
             pointsInput.addEventListener('change', () => {
-                let val = parseInt(pointsInput.value);
+                let val = parseInt(pointsInput.value, 10);
                 if (isNaN(val)) val = 1024;
                 val = Math.max(128, Math.min(65536, val));
                 pointsInput.value = val;
@@ -1212,7 +1271,7 @@
                 if (centerMarker) map.removeLayer(centerMarker);
                 centerMarker = L.circleMarker(e.latlng, {
                     radius: 6,
-                    color: '#4fc3f7',
+                    color: '#ffffff',
                     fillColor: '#4fc3f7',
                     fillOpacity: 1,
                     weight: 2
@@ -1220,30 +1279,33 @@
 
                 updateRadiusCircle();
 
-                // Auto-open settings panel on mobile when map is clicked
-                controlPanel.classList.add('open');
-                mobileToggleSettings.classList.add('active');
-                
-                // Close results panel just in case
-                resultsPanel.classList.remove('open');
-                mobileToggleResults.classList.remove('active');
-                setTimeout(() => {
-                    if (!resultsPanel.classList.contains('open')) {
-                        resultsPanel.style.display = 'none';
-                    }
-                }, 350);
+                if (!isImmersive) {
+                    controlPanel.classList.add('open');
+                    mobileToggleSettings.classList.add('active');
+                    closeResultsPanel();
+                }
             });
 
             function updateRadiusCircle() {
                 if (!selectedCoord) return;
                 if (radiusCircle) map.removeLayer(radiusCircle);
                 radiusCircle = L.circle(selectedCoord, {
-                    radius: parseInt(radiusInput.value),
+                    radius: parseInt(radiusInput.value, 10),
                     color: 'rgba(79, 195, 247, 0.85)',
                     fillColor: 'rgba(79, 195, 247, 0.08)',
                     weight: 2,
                     dashArray: '8 6'
                 }).addTo(map);
+            }
+
+            function closeResultsPanel() {
+                resultsPanel.classList.remove('open');
+                mobileToggleResults.classList.remove('active');
+                setTimeout(() => {
+                    if (!resultsPanel.classList.contains('open')) {
+                        resultsPanel.style.display = 'none';
+                    }
+                }, 240);
             }
 
             // ============ Clear previous results ============
@@ -1258,10 +1320,11 @@
                 mobileToggleResults.style.display = 'none';
                 mobileToggleResults.classList.remove('active');
                 anomalyList.innerHTML = '';
-                entropyTags.innerHTML = '';
+                entropySummary.style.display = 'none';
+                entropySummary.textContent = '';
             }
 
-            // ============ Check if coordinate is in water using is-on-water API ============
+            // ============ Check if coordinate is in water ============
             async function isWaterCoordinate(lat, lon) {
                 try {
                     const response = await fetch(`https://is-on-water.balbona.me/api/v1/get/${lat}/${lon}`);
@@ -1269,7 +1332,7 @@
                     const result = await response.json();
                     return result.isWater === true;
                 } catch (e) {
-                    console.error("Error checking water via is-on-water API:", e);
+                    console.error('Error checking water via is-on-water API:', e);
                     return false;
                 }
             }
@@ -1291,8 +1354,8 @@
                 const body = {
                     lat: selectedCoord.lat,
                     lon: selectedCoord.lng,
-                    radius: parseInt(radiusInput.value),
-                    point_count: parseInt(pointsInput.value),
+                    radius: parseInt(radiusInput.value, 10),
+                    point_count: parseInt(pointsInput.value, 10),
                 };
 
                 const intent = intentInput.value.trim();
@@ -1352,22 +1415,18 @@
                 };
                 updateStatusText();
 
-                // Reset anomaly markers & cards (supports re-render on language switch)
+                if (data.entropy_sources && data.entropy_sources.length > 0) {
+                    entropySummary.textContent = t.entropyLabel(data.entropy_sources);
+                    entropySummary.style.display = 'block';
+                } else {
+                    entropySummary.style.display = 'none';
+                }
+
                 anomalyMarkers.forEach(m => map.removeLayer(m));
                 anomalyMarkers = [];
                 anomalyList.innerHTML = '';
 
                 if (isInitialRender) {
-                    // Entropy tags
-                    entropyTags.innerHTML = '';
-                    (data.entropy_sources || []).forEach(src => {
-                        const tag = document.createElement('span');
-                        tag.className = 'entropy-tag';
-                        tag.textContent = src;
-                        entropyTags.appendChild(tag);
-                    });
-
-                    // Draw point cloud (small transparent dots)
                     if (data.points && data.points.length <= 10000) {
                         data.points.forEach(p => {
                             const m = L.circleMarker([p.lat, p.lon], {
@@ -1381,7 +1440,6 @@
                         });
                     }
 
-                    // Hide settings panel on mobile when showing results
                     controlPanel.classList.remove('open');
                     mobileToggleSettings.classList.remove('active');
                 }
@@ -1398,11 +1456,10 @@
                         }, 10);
                     }
 
-                    let noAnomalyMsg = t.noAnomalies;
-                    if (excludedWaterCount > 0) {
-                        noAnomalyMsg = t.allWater(excludedWaterCount);
-                    }
-                    anomalyList.innerHTML = `<div style="text-align:center;color:var(--text-dim);font-size:12px;padding:20px;">${noAnomalyMsg}</div>`;
+                    const noAnomalyMsg = excludedWaterCount > 0
+                        ? t.allWater(excludedWaterCount)
+                        : t.noAnomalies;
+                    anomalyList.innerHTML = `<div style="text-align:center;color:var(--text-dim);font-size:13px;padding:18px 8px;">${noAnomalyMsg}</div>`;
                     return;
                 }
 
@@ -1426,7 +1483,6 @@
                         power: '#ffd740',
                     };
 
-                    // Map marker
                     const size = anomaly.type === 'power' ? 18 : 14;
                     const icon = L.divIcon({
                         className: `marker-${anomaly.type}`,
@@ -1437,7 +1493,7 @@
                     const marker = L.marker([anomaly.coord.lat, anomaly.coord.lon], { icon })
                         .addTo(map)
                         .bindPopup(`
-                        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;">
+                        <div style="font-family:'JetBrains Mono',monospace;font-size:13px;">
                             <strong style="color:${markerColors[anomaly.type]}">${typeLabels[anomaly.type]}</strong><br>
                             z-score: <strong>${anomaly.z_score}</strong><br>
                             ${t.pointsInCell}: ${anomaly.point_count}<br>
@@ -1448,9 +1504,8 @@
                     `);
                     anomalyMarkers.push(marker);
 
-                    // Result card
                     const card = document.createElement('div');
-                    card.className = `anomaly-card ${typeClass}`;
+                    card.className = `anomaly-item ${typeClass}`;
                     card.innerHTML = `
                     <div class="anomaly-type">${typeLabels[anomaly.type]}</div>
                     <div class="anomaly-meta">
@@ -1465,22 +1520,14 @@
                     card.addEventListener('click', () => {
                         map.flyTo([anomaly.coord.lat, anomaly.coord.lon], 15, { duration: 0.8 });
                         marker.openPopup();
-                        
-                        // Close results panel on mobile so the user can inspect the map
-                        if (window.innerWidth <= 768) {
-                            resultsPanel.classList.remove('open');
-                            mobileToggleResults.classList.remove('active');
-                            setTimeout(() => {
-                                if (!resultsPanel.classList.contains('open')) {
-                                    resultsPanel.style.display = 'none';
-                                }
-                            }, 350);
+
+                        if (isCompactLayout()) {
+                            closeResultsPanel();
                         }
                     });
                     anomalyList.appendChild(card);
                 });
 
-                // Fit bounds to see all anomalies
                 if (isInitialRender) {
                     const allCoords = data.anomalies.map(a => [a.coord.lat, a.coord.lon]);
                     if (selectedCoord) allCoords.push([selectedCoord.lat, selectedCoord.lng]);
@@ -1489,9 +1536,6 @@
                     }
                 }
             }
-
-            // Initialize selected language
-            applyLanguage(currentLang);
 
             // ============ Geolocation ============
             if ('geolocation' in navigator) {
@@ -1504,20 +1548,14 @@
                 );
             }
 
-            // ============ Mobile Event Listeners ============
+            // ============ Mobile & Landscape Panel Controls ============
             document.getElementById('closeSettingsBtn').addEventListener('click', () => {
                 controlPanel.classList.remove('open');
                 mobileToggleSettings.classList.remove('active');
             });
 
             document.getElementById('closeResultsBtn').addEventListener('click', () => {
-                resultsPanel.classList.remove('open');
-                mobileToggleResults.classList.remove('active');
-                setTimeout(() => {
-                    if (!resultsPanel.classList.contains('open')) {
-                        resultsPanel.style.display = 'none';
-                    }
-                }, 350);
+                closeResultsPanel();
             });
 
             mobileToggleSettings.addEventListener('click', () => {
@@ -1526,15 +1564,7 @@
                     controlPanel.classList.remove('open');
                     mobileToggleSettings.classList.remove('active');
                 } else {
-                    // Close results if open
-                    resultsPanel.classList.remove('open');
-                    mobileToggleResults.classList.remove('active');
-                    setTimeout(() => {
-                        if (!resultsPanel.classList.contains('open')) {
-                            resultsPanel.style.display = 'none';
-                        }
-                    }, 350);
-
+                    closeResultsPanel();
                     controlPanel.classList.add('open');
                     mobileToggleSettings.classList.add('active');
                 }
@@ -1543,15 +1573,8 @@
             mobileToggleResults.addEventListener('click', () => {
                 const isOpen = resultsPanel.classList.contains('open');
                 if (isOpen) {
-                    resultsPanel.classList.remove('open');
-                    mobileToggleResults.classList.remove('active');
-                    setTimeout(() => {
-                        if (!resultsPanel.classList.contains('open')) {
-                            resultsPanel.style.display = 'none';
-                        }
-                    }, 350);
+                    closeResultsPanel();
                 } else {
-                    // Close settings if open
                     controlPanel.classList.remove('open');
                     mobileToggleSettings.classList.remove('active');
 
@@ -1563,6 +1586,8 @@
                 }
             });
 
+            // Initialize selected language
+            applyLanguage(currentLang);
         })();
     </script>
 </body>
